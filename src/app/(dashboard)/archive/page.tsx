@@ -33,6 +33,8 @@ export default async function ArchivePage(): Promise<React.JSX.Element> {
       isArchived: true,
       lastChecked: true,
       httpStatus: true,
+      createdAt: true,
+      updatedAt: true,
       domain: {
         select: {
           name: true,
@@ -68,6 +70,16 @@ export default async function ArchivePage(): Promise<React.JSX.Element> {
     orderBy: { name: 'asc' },
   })
 
+  const tags = await db.tag.findMany({
+    where: { userId: session.user.id },
+    select: {
+      id: true,
+      name: true,
+      color: true,
+    },
+    orderBy: { name: 'asc' },
+  })
+
   // Format links
   const links: LinkItem[] = linksRaw.map(link => ({
     id: link.id,
@@ -79,6 +91,8 @@ export default async function ArchivePage(): Promise<React.JSX.Element> {
     isArchived: link.isArchived,
     lastChecked: link.lastChecked ? link.lastChecked.toISOString() : null,
     httpStatus: link.httpStatus,
+    createdAt: link.createdAt.toISOString(),
+    updatedAt: link.updatedAt.toISOString(),
     domain: {
       name: link.domain.name,
     },
@@ -99,6 +113,7 @@ export default async function ArchivePage(): Promise<React.JSX.Element> {
     <ArchiveClient
       initialLinks={links}
       initialDomains={domains}
+      initialTags={tags}
     />
   )
 }

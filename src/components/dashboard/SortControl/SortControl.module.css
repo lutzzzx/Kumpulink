@@ -1,0 +1,140 @@
+.sortContainer {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.triggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3);
+  background-color: var(--surface-input);
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--transition-base), background-color var(--transition-base), box-shadow var(--transition-base);
+  outline: none;
+}
+
+.triggerBtn:hover {
+  border-color: var(--text-muted);
+  background-color: var(--surface-base);
+}
+
+.triggerBtn:focus-visible,
+.triggerActive {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-focus);
+}
+
+.sortIcon {
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+}
+
+.selectedLabel {
+  color: var(--text-primary);
+}
+
+.chevronIcon {
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  transition: transform 200ms ease;
+  margin-left: var(--space-1);
+}
+
+.chevronRotated {
+  transform: rotate(180deg);
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 230px;
+  background-color: var(--surface-raised);
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-1);
+  margin: 0;
+  list-style: none;
+  z-index: 100;
+  animation: dropdownSlide 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes dropdownSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.optionBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--space-3);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-base), color var(--transition-base);
+}
+
+.optionBtn:hover {
+  background-color: var(--surface-background);
+}
+
+.optionSelected {
+  color: var(--color-primary);
+  font-weight: 600;
+  background-color: var(--color-primary-subtle);
+}
+
+.optionSelected:hover {
+  background-color: var(--color-primary-subtle);
+}
+
+.checkIcon {
+  display: flex;
+  align-items: center;
+  color: var(--color-primary);
+  margin-left: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .sortContainer {
+    width: 100%;
+  }
+
+  .triggerBtn {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .dropdownMenu {
+    left: 0;
+    right: 0;
+    min-width: 100%;
+  }
+}

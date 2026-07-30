@@ -14,6 +14,8 @@ import { type TagItem } from '@/components/tags/TagPicker'
 import { useMobileUI } from '@/context/MobileUIContext'
 import { FilterSheet } from '@/components/mobile/FilterSheet'
 import { WebviewModal } from '@/components/links/WebviewModal'
+import { SortControl, type SortOption } from '../SortControl'
+import { TagFilter } from '../TagFilter'
 import styles from './DashboardClient.module.css'
 
 export interface DashboardClientProps {
@@ -29,6 +31,8 @@ export function DashboardClient({
 }: DashboardClientProps): React.JSX.Element {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null)
+  const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
+  const [sortOption, setSortOption] = useState<SortOption>('createdAt-desc')
   
   // Modals state
   const [collapsedDomains, setCollapsedDomains] = useState<Record<string, boolean>>({})
@@ -59,7 +63,15 @@ export function DashboardClient({
   const [isBulkMode, setIsBulkMode] = useState(false)
   const [selectedLinkIds, setSelectedLinkIds] = useState<string[]>([])
 
-  // Filter links on query and domain selection
+  // Calculate link counts per tag
+  const tagCounts: Record<string, number> = {}
+  initialLinks.forEach((link) => {
+    link.tags?.forEach((t) => {
+      tagCounts[t.id] = (tagCounts[t.id] || 0) + 1
+    })
+  })
+
+  // Filter links on query, domain selection, and tag selection
   const filteredLinks = initialLinks.filter((link) => {
     const matchesSearch =
       link.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -70,13 +82,37 @@ export function DashboardClient({
 
     const matchesDomain = selectedDomain ? link.domain.name === selectedDomain : true
 
-    return matchesSearch && matchesDomain
+    const matchesTag = selectedTagId
+      ? link.tags?.some((t) => t.id === selectedTagId) || false
+      : true
+
+    return matchesSearch && matchesDomain && matchesTag
   })
 
-  // Group filtered links by domain
+  // Sort filtered links based on sortOption
+  const sortedLinks = [...filteredLinks].sort((a, b) => {
+    switch (sortOption) {
+      case 'title-asc':
+        return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+      case 'title-desc':
+        return b.title.localeCompare(a.title, undefined, { sensitivity: 'base' })
+      case 'createdAt-asc':
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      case 'createdAt-desc':
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      case 'updatedAt-asc':
+        return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
+      case 'updatedAt-desc':
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      default:
+        return 0
+    }
+  })
+
+  // Group sorted links by domain
   const groupedLinks: Record<string, { domain: { name: string; displayName: string; faviconUrl: string | null }; links: LinkItem[] }> = {}
   
-  filteredLinks.forEach((link) => {
+  sortedLinks.forEach((link) => {
     const dName = link.domain.name
     if (!groupedLinks[dName]) {
       groupedLinks[dName] = {
@@ -219,14 +255,21 @@ export function DashboardClient({
           onSelect={setSelectedDomain}
           totalCount={initialLinks.length}
         />
+        <TagFilter
+          tags={initialTags}
+          selectedTagId={selectedTagId}
+          onSelectTag={setSelectedTagId}
+          tagCounts={tagCounts}
+        />
       </aside>
 
       {/* Main Content Area */}
       <main className={styles.mainContent}>
         <div className={styles.toolbar}>
-          <div style={{ flexGrow: 1, width: '100%' }}>
+          <div className={styles.searchContainer}>
             <SearchBar value={searchQuery} onChange={setSearchQuery} />
           </div>
+          <SortControl value={sortOption} onChange={setSortOption} />
           <div className={styles.toolbarActions}>
             <Button
               variant={isBulkMode ? 'primary' : 'ghost'}
@@ -405,6 +448,7 @@ export function DashboardClient({
       <FilterSheet
         isOpen={filterSheetOpen}
         onClose={() => setFilterSheetOpen(false)}
+        title="Filter Bookmarks"
       >
         <DomainFilter
           domains={initialDomains}
@@ -414,6 +458,16 @@ export function DashboardClient({
             setFilterSheetOpen(false)
           }}
           totalCount={initialLinks.length}
+          forceVertical
+        />
+        <TagFilter
+          tags={initialTags}
+          selectedTagId={selectedTagId}
+          onSelectTag={(tagId) => {
+            setSelectedTagId(tagId)
+            setFilterSheetOpen(false)
+          }}
+          tagCounts={tagCounts}
           forceVertical
         />
       </FilterSheet>

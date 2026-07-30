@@ -1,0 +1,230 @@
+.filterContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-family: var(--font-headline);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: var(--space-1);
+}
+
+.clearBtn {
+  background: transparent;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  padding: 0;
+  transition: opacity var(--transition-base);
+}
+
+.clearBtn:hover {
+  opacity: 0.8;
+}
+
+.navList {
+  display: none;
+}
+
+.chipsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chipDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  margin-right: 4px;
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.7;
+  margin-left: 2px;
+}
+
+@media (min-width: 1025px) {
+  .chipsList {
+    display: none;
+  }
+  
+  .navList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+  }
+
+  .navItem {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 40px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    border: none;
+    border-left: 3px solid transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    color: var(--text-secondary);
+  }
+
+  .navItem:hover {
+    background-color: var(--color-primary-light);
+    color: var(--text-primary);
+  }
+
+  .active {
+    background-color: var(--color-primary-subtle) !important;
+    border-left-color: var(--color-primary) !important;
+    color: var(--color-primary) !important;
+    font-weight: 600;
+  }
+
+  .navIcon {
+    margin-right: 10px;
+    color: currentColor;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tagColorDot {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+
+  .navLabel {
+    flex-grow: 1;
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .navBadge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    background-color: var(--border-default);
+    color: var(--text-secondary);
+    padding: 2px 6px;
+    border-radius: var(--radius-pill);
+    min-width: 20px;
+    text-align: center;
+    transition: background-color var(--transition-base);
+  }
+
+  .active .navBadge {
+    background-color: var(--color-primary);
+    color: var(--text-on-primary);
+  }
+}
+
+.forceVertical .navList {
+  display: flex !important;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+.forceVertical .chipsList {
+  display: none !important;
+}
+
+.forceVertical .navItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  color: var(--text-secondary);
+}
+
+.forceVertical .navItem:hover {
+  background-color: var(--color-primary-light);
+  color: var(--text-primary);
+}
+
+.forceVertical .active {
+  background-color: var(--color-primary-subtle) !important;
+  border-left-color: var(--color-primary) !important;
+  color: var(--color-primary) !important;
+  font-weight: 600;
+}
+
+.forceVertical .navIcon {
+  margin-right: 10px;
+  color: currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.forceVertical .tagColorDot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.forceVertical .navLabel {
+  flex-grow: 1;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.forceVertical .navBadge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  background-color: var(--border-default);
+  color: var(--text-secondary);
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  min-width: 20px;
+  text-align: center;
+  transition: background-color var(--transition-base);
+}
+
+.forceVertical .active .navBadge {
+  background-color: var(--color-primary);
+  color: var(--text-on-primary);
+}

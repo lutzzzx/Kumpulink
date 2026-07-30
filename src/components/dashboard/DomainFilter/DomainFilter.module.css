@@ -139,11 +139,6 @@
     background-color: var(--color-primary);
     color: var(--text-on-primary);
   }
-
-  .filterContainer {
-    position: sticky;
-    top: 96px;
-  }
 }
 
 .forceVertical .navList {

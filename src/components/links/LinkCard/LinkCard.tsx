@@ -21,6 +21,8 @@ export type LinkItem = {
   }
   isArchived?: boolean
   tags?: { id: string; name: string; color: string }[]
+  createdAt: string
+  updatedAt: string
 }
 
 export interface LinkCardProps {

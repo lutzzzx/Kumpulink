@@ -33,6 +33,8 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
       isArchived: true,
       lastChecked: true,
       httpStatus: true,
+      createdAt: true,
+      updatedAt: true,
       domain: {
         select: {
           name: true,
@@ -89,6 +91,8 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
     isArchived: link.isArchived,
     lastChecked: link.lastChecked ? link.lastChecked.toISOString() : null,
     httpStatus: link.httpStatus,
+    createdAt: link.createdAt.toISOString(),
+    updatedAt: link.updatedAt.toISOString(),
     domain: {
       name: link.domain.name,
     },
