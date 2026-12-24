@@ -2,7 +2,7 @@
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   box-shadow: var(--shadow-glass);
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base), background-color var(--transition-base);
   border: 1px solid var(--border-default);
 }
 
@@ -11,10 +11,17 @@
 }
 
 .glass {
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.30);
+  background-color: var(--surface-glass-fallback);
+  border: 1px solid var(--border-glass-frame);
+}
+
+@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+  .glass {
+    background-color: var(--surface-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-glass);
+  }
 }
 
 .interactive:hover {

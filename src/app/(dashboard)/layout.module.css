@@ -2,16 +2,16 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: var(--surface-background);
 }
 
 .contentWrapper {
   flex-grow: 1;
-  background-color: var(--surface-background);
+  background: var(--surface-landing-gradient);
 }
 
 @media (max-width: 1024px) {
   .contentWrapper {
-    padding-bottom: 80px;
+    padding-bottom: 88px;
   }
 }
-

@@ -1,36 +1,48 @@
 .backdrop {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(15, 23, 42, 0.4);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  inset: 0;
+  background-color: var(--backdrop-overlay);
   z-index: 999;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: fadeInBackdrop 250ms ease-out forwards;
+  animation: fadeInBackdrop 200ms ease-out forwards;
+}
+
+@supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
+  .backdrop {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
 }
 
 .sheet {
   width: 100%;
   max-width: 600px;
-  background-color: var(--surface-base);
+  background-color: var(--surface-raised);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  border-top: 4px solid var(--color-primary);
-  max-height: 80vh;
+  border: 1px solid var(--border-default);
+  border-bottom: none;
+  max-height: 82vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.15);
-  animation: slideUpSheet 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: slideUpSheet 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.sheet::before {
+  content: "";
+  display: block;
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-secondary) 100%);
 }
 
 .dragHandle {
   width: 40px;
   height: 4px;
-  background-color: var(--border-default);
+  background-color: var(--border-strong);
   border-radius: var(--radius-pill);
   margin: var(--space-2) auto 0;
   cursor: pointer;
@@ -46,23 +58,24 @@
 
 .title {
   font-family: var(--font-headline);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--text-primary);
   margin: 0;
 }
 
 .closeBtn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
   cursor: pointer;
-  padding: var(--space-1);
-  display: flex;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-pill);
-  transition: all var(--transition-base);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .closeBtn:hover {
@@ -74,7 +87,6 @@
   flex-grow: 1;
   overflow-y: auto;
   padding: var(--space-4);
-  /* Custom scrollbar */
   scrollbar-width: thin;
 }
 
@@ -86,8 +98,4 @@
 @keyframes slideUpSheet {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
-}
-
-[data-theme="dark"] .backdrop {
-  background-color: rgba(0, 0, 0, 0.6);
 }

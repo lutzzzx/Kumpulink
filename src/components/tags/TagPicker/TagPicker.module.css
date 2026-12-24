@@ -2,14 +2,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-2);
-  margin-bottom: var(--space-3);
 }
 
 .label {
   font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -20,38 +18,43 @@
 }
 
 .tagOption {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-default);
-  background-color: var(--surface-base);
+  border: 1.5px solid var(--border-default);
+  background-color: var(--surface-raised);
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all var(--transition-base);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
   user-select: none;
 }
 
 .tagOption:hover {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-light);
+  border-color: var(--color-primary-border);
+  background-color: var(--color-primary-subtle);
   color: var(--color-primary);
 }
 
 .tagOptionActive {
-  color: var(--text-on-primary) !important;
-  border-color: transparent !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  color: var(--text-on-primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+.tagOptionActive:hover {
+  color: var(--text-on-primary);
+  filter: brightness(0.95);
 }
 
 .colorIndicator {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
 }
 

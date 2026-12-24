@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { SearchBar } from '@/components/dashboard/SearchBar'
 import { DomainFilter, type DomainFilterItem } from '@/components/dashboard/DomainFilter'
 import { LinkCard, type LinkItem } from '@/components/links/LinkCard'
@@ -24,6 +25,8 @@ export interface ArchiveClientProps {
   initialTags?: TagItem[]
 }
 
+type ViewMode = 'grid' | 'list'
+
 export function ArchiveClient({
   initialLinks,
   initialDomains,
@@ -33,7 +36,9 @@ export function ArchiveClient({
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null)
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
   const [sortOption, setSortOption] = useState<SortOption>('updatedAt-desc')
-  
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
+  const [collapsedDomains, setCollapsedDomains] = useState<Record<string, boolean>>({})
+
   // Modals state
   const [editingLink, setEditingLink] = useState<LinkItem | null>(null)
   const [deletingLinkId, setDeletingLinkId] = useState<string | null>(null)
@@ -42,7 +47,6 @@ export function ArchiveClient({
   const [isPending, startTransition] = useTransition()
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  // Custom confirmation/alert modal state
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean
     title: string
@@ -62,7 +66,6 @@ export function ArchiveClient({
   const [isBulkMode, setIsBulkMode] = useState(false)
   const [selectedLinkIds, setSelectedLinkIds] = useState<string[]>([])
 
-  // Calculate link counts per tag for archived links
   const tagCounts: Record<string, number> = {}
   initialLinks.forEach((link) => {
     link.tags?.forEach((t) => {
@@ -70,17 +73,16 @@ export function ArchiveClient({
     })
   })
 
-  // Filter links on query, domain selection, and tag selection
   const filteredLinks = initialLinks.filter((link) => {
-    const matchesSearch =
-      link.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (link.description?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-      link.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      link.domain.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (link.tags?.some(tag => tag.name.toLowerCase().includes(searchQuery.toLowerCase())) || false)
+    const q = searchQuery.trim().toLowerCase()
+    const matchesSearch = !q ||
+      link.title.toLowerCase().includes(q) ||
+      (link.description?.toLowerCase() || '').includes(q) ||
+      link.url.toLowerCase().includes(q) ||
+      link.domain.name.toLowerCase().includes(q) ||
+      (link.tags?.some((tag) => tag.name.toLowerCase().includes(q)) || false)
 
     const matchesDomain = selectedDomain ? link.domain.name === selectedDomain : true
-
     const matchesTag = selectedTagId
       ? link.tags?.some((t) => t.id === selectedTagId) || false
       : true
@@ -88,7 +90,6 @@ export function ArchiveClient({
     return matchesSearch && matchesDomain && matchesTag
   })
 
-  // Sort filtered links based on sortOption
   const sortedLinks = [...filteredLinks].sort((a, b) => {
     switch (sortOption) {
       case 'title-asc':
@@ -108,9 +109,8 @@ export function ArchiveClient({
     }
   })
 
-  // Group sorted links by domain
   const groupedLinks: Record<string, { domain: { name: string; displayName: string; faviconUrl: string | null }; links: LinkItem[] }> = {}
-  
+
   sortedLinks.forEach((link) => {
     const dName = link.domain.name
     if (!groupedLinks[dName]) {
@@ -118,22 +118,29 @@ export function ArchiveClient({
         domain: {
           name: dName,
           displayName: link.domain.name.split('.')[0].charAt(0).toUpperCase() + link.domain.name.split('.')[0].slice(1),
-          faviconUrl: link.faviconUrl
+          faviconUrl: link.faviconUrl,
         },
-        links: []
+        links: [],
       }
     }
     groupedLinks[dName].links.push(link)
   })
 
-  // Find actual display names from domain records
   Object.keys(groupedLinks).forEach((key) => {
-    const domainRecord = initialDomains.find(d => d.name === key)
+    const domainRecord = initialDomains.find((d) => d.name === key)
     if (domainRecord) {
       groupedLinks[key].domain.displayName = domainRecord.displayName
       groupedLinks[key].domain.faviconUrl = domainRecord.faviconUrl
     }
   })
+
+  const hasActiveFilters = Boolean(searchQuery.trim() || selectedDomain || selectedTagId)
+
+  const clearAllFilters = () => {
+    setSearchQuery('')
+    setSelectedDomain(null)
+    setSelectedTagId(null)
+  }
 
   const handleDeleteConfirm = () => {
     if (!deletingLinkId) return
@@ -153,16 +160,24 @@ export function ArchiveClient({
     startTransition(async () => {
       const res = await unarchiveLinkAction(linkId)
       if (!res.success) {
-        alert(res.error || 'Failed to unarchive link.')
+        setConfirmModal({
+          isOpen: true,
+          title: 'Restore Error',
+          message: res.error || 'Failed to restore link.',
+          confirmText: 'OK',
+          confirmVariant: 'primary',
+          showCancel: false,
+          onConfirm: () => {},
+        })
       }
     })
   }
 
   const handleSelectLink = (id: string, checked: boolean) => {
     if (checked) {
-      setSelectedLinkIds(prev => [...prev, id])
+      setSelectedLinkIds((prev) => [...prev, id])
     } else {
-      setSelectedLinkIds(prev => prev.filter(item => item !== id))
+      setSelectedLinkIds((prev) => prev.filter((item) => item !== id))
     }
   }
 
@@ -174,9 +189,9 @@ export function ArchiveClient({
     if (selectedLinkIds.length === 0) return
     setConfirmModal({
       isOpen: true,
-      title: 'Unarchive Bookmarks',
-      message: `Are you sure you want to unarchive ${selectedLinkIds.length} bookmarks?`,
-      confirmText: 'Unarchive',
+      title: 'Restore Bookmarks',
+      message: `Are you sure you want to restore ${selectedLinkIds.length} bookmarks back to your active dashboard?`,
+      confirmText: 'Restore',
       confirmVariant: 'primary',
       showCancel: true,
       onConfirm: () => {
@@ -189,7 +204,7 @@ export function ArchiveClient({
             setConfirmModal({
               isOpen: true,
               title: 'Error',
-              message: res.error || 'Failed to unarchive links.',
+              message: res.error || 'Failed to restore links.',
               confirmText: 'OK',
               confirmVariant: 'primary',
               showCancel: false,
@@ -197,7 +212,7 @@ export function ArchiveClient({
             })
           }
         })
-      }
+      },
     })
   }
 
@@ -228,13 +243,20 @@ export function ArchiveClient({
             })
           }
         })
-      }
+      },
     })
   }
 
   const toggleBulkMode = () => {
     setIsBulkMode(!isBulkMode)
     setSelectedLinkIds([])
+  }
+
+  const toggleDomainCollapse = (domainKey: string) => {
+    setCollapsedDomains((prev) => ({
+      ...prev,
+      [domainKey]: !prev[domainKey],
+    }))
   }
 
   return (
@@ -258,80 +280,180 @@ export function ArchiveClient({
 
       {/* Main Content Area */}
       <main className={styles.mainContent}>
+        {/* Archive Header Banner */}
+        <section className={styles.archiveBanner}>
+          <div className={styles.archiveBannerInfo}>
+            <span className={styles.archiveEyebrow}>Archive Vault</span>
+            <h1 className={styles.archiveTitle}>Archived Bookmarks</h1>
+            <p className={styles.archiveDesc}>
+              {initialLinks.length} archived {initialLinks.length === 1 ? 'link' : 'links'} across {initialDomains.length} {initialDomains.length === 1 ? 'domain' : 'domains'}. Restore anytime to bring them back to your main workspace.
+            </p>
+          </div>
+          <Link href="/dashboard" className={styles.backLinkWrapper}>
+            <Button variant="ghost" size="sm">
+              ← Active Bookmarks
+            </Button>
+          </Link>
+        </section>
+
+        {/* Unified Toolbar */}
         <div className={styles.toolbar}>
           <div className={styles.searchContainer}>
-            <SearchBar value={searchQuery} onChange={setSearchQuery} />
+            <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Search archived bookmarks..." />
           </div>
-          <SortControl value={sortOption} onChange={setSortOption} />
-          <div className={styles.toolbarActions}>
-            <Button
-              variant={isBulkMode ? 'primary' : 'ghost'}
-              size="md"
-              onClick={toggleBulkMode}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: 6 }}>
-                <path d="M9 11l3 3L22 4"/>
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-              </svg>
-              {isBulkMode ? 'Cancel Selection' : 'Select Bookmarks'}
-            </Button>
+
+          <div className={styles.toolbarControls}>
+            <SortControl value={sortOption} onChange={setSortOption} />
+
+            <div className={styles.viewToggle} role="group" aria-label="Layout view">
+              <button
+                type="button"
+                className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Grid view"
+                aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('list')}
+                title="Compact list view"
+                aria-label="Compact list view"
+                aria-pressed={viewMode === 'list'}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <line x1="3" y1="6" x2="3.01" y2="6" />
+                  <line x1="3" y1="12" x2="3.01" y2="12" />
+                  <line x1="3" y1="18" x2="3.01" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className={styles.toolbarActions}>
+              <Button
+                variant={isBulkMode ? 'primary' : 'ghost'}
+                size="md"
+                onClick={toggleBulkMode}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>{isBulkMode ? 'Done' : 'Select'}</span>
+              </Button>
+            </div>
           </div>
         </div>
 
         {filteredLinks.length === 0 ? (
           <div className={styles.emptyState}>
-            <h2 className={styles.emptyTitle}>No Archived Links Found</h2>
-            <p>
-              {searchQuery
-                ? 'Try adjusting your search keywords or tags.'
-                : 'Bookmarks you archive will appear here.'}
+            <div className={styles.emptyIcon}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="21 8 21 21 3 21 3 8" />
+                <rect x="1" y="3" width="22" height="5" />
+                <line x1="10" y1="12" x2="14" y2="12" />
+              </svg>
+            </div>
+            <h2 className={styles.emptyTitle}>
+              {hasActiveFilters ? 'No matching archived bookmarks' : 'Your archive is empty'}
+            </h2>
+            <p className={styles.emptyDesc}>
+              {hasActiveFilters
+                ? 'Try clearing your search or filter selections.'
+                : 'Bookmarks you archive from your dashboard will be stored safely here.'}
             </p>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="md" onClick={clearAllFilters}>
+                Reset Filters
+              </Button>
+            )}
           </div>
         ) : (
           Object.keys(groupedLinks).map((domainKey) => {
             const group = groupedLinks[domainKey]
+            const isCollapsed = Boolean(collapsedDomains[domainKey])
             return (
               <section key={domainKey} className={styles.domainSection}>
-                <div className={styles.domainHeader}>
-                  {group.domain.faviconUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={group.domain.faviconUrl}
-                      alt=""
-                      className={styles.domainFavicon}
-                      onError={(e) => {
-                        ;(e.target as HTMLImageElement).src = `https://www.google.com/s2/favicons?domain=${domainKey}&sz=64`
-                      }}
-                    />
-                  ) : (
-                    <div className={`${styles.domainFavicon} ${styles.faviconPlaceholder}`}>
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10"/>
-                      </svg>
-                    </div>
-                  )}
-                  <h2 className={styles.domainTitle}>
-                    {group.domain.displayName}{' '}
-                    <span className={styles.domainCount}>
-                      ({group.links.length})
+                <div
+                  className={styles.domainHeader}
+                  onClick={() => toggleDomainCollapse(domainKey)}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={!isCollapsed}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      toggleDomainCollapse(domainKey)
+                    }
+                  }}
+                >
+                  <div className={styles.domainHeaderLeft}>
+                    <span className={styles.domainFaviconFrame}>
+                      {group.domain.faviconUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={group.domain.faviconUrl}
+                          alt=""
+                          className={styles.domainFavicon}
+                          onError={(e) => {
+                            ;(e.target as HTMLImageElement).src = `https://www.google.com/s2/favicons?domain=${domainKey}&sz=64`
+                          }}
+                        />
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="10" />
+                        </svg>
+                      )}
                     </span>
-                  </h2>
+                    <div className={styles.domainHeadingGroup}>
+                      <h2 className={styles.domainTitle}>{group.domain.displayName}</h2>
+                      <span className={styles.domainHost}>{group.domain.name}</span>
+                    </div>
+                    <span className={styles.domainCountPill}>{group.links.length}</span>
+                  </div>
+
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    className={`${styles.domainCollapseIcon} ${isCollapsed ? styles.collapsed : ''}`}
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
                 </div>
-                <div className={styles.linksGrid}>
-                  {group.links.map((link) => (
-                    <LinkCard
-                      key={link.id}
-                      link={link}
-                      onEdit={setEditingLink}
-                      onDelete={setDeletingLinkId}
-                      onUnarchive={handleUnarchiveLink}
-                      isSelectable={isBulkMode}
-                      isSelected={selectedLinkIds.includes(link.id)}
-                      onSelect={handleSelectLink}
-                      onPreview={setPreviewLink}
-                    />
-                  ))}
-                </div>
+
+                {!isCollapsed && (
+                  <div className={viewMode === 'list' ? styles.linksList : styles.linksGrid}>
+                    {group.links.map((link) => (
+                      <LinkCard
+                        key={link.id}
+                        link={link}
+                        viewMode={viewMode}
+                        onEdit={setEditingLink}
+                        onDelete={setDeletingLinkId}
+                        onUnarchive={handleUnarchiveLink}
+                        isSelectable={isBulkMode}
+                        isSelected={selectedLinkIds.includes(link.id)}
+                        onSelect={handleSelectLink}
+                        onPreview={setPreviewLink}
+                      />
+                    ))}
+                  </div>
+                )}
               </section>
             )
           })
@@ -363,15 +485,11 @@ export function ArchiveClient({
       <Modal
         isOpen={deletingLinkId !== null}
         onClose={() => setDeletingLinkId(null)}
-        title="Delete Link"
+        title="Delete Bookmark"
       >
         <div className={styles.deleteConfirmText}>
-          Are you sure you want to delete this bookmark? This action cannot be undone.
-          {deleteError && (
-            <div className={styles.deleteError}>
-              {deleteError}
-            </div>
-          )}
+          Are you sure you want to permanently delete this bookmark? This action cannot be undone.
+          {deleteError && <div className={styles.deleteError}>{deleteError}</div>}
         </div>
         <div className={styles.deleteActions}>
           <Button
@@ -393,20 +511,18 @@ export function ArchiveClient({
         </div>
       </Modal>
 
-      {/* Tag Manager Modal */}
       <Modal
         isOpen={tagManagerOpen}
         onClose={() => setTagManagerOpen(false)}
         title="Manage Custom Tags"
       >
-        <TagManager />
+        <TagManager tags={initialTags} />
       </Modal>
 
-      {/* Mobile Filter Sheet */}
       <FilterSheet
         isOpen={filterSheetOpen}
         onClose={() => setFilterSheetOpen(false)}
-        title="Filter Bookmarks"
+        title="Filter Archived Bookmarks"
       >
         <DomainFilter
           domains={initialDomains}
@@ -431,7 +547,6 @@ export function ArchiveClient({
         />
       </FilterSheet>
 
-      {/* Webview Preview Modal */}
       {previewLink && (
         <WebviewModal
           isOpen={previewLink !== null}
@@ -440,10 +555,10 @@ export function ArchiveClient({
           title={previewLink.title}
         />
       )}
-      {/* Generic Confirmation / Alert Modal */}
+
       <Modal
         isOpen={confirmModal.isOpen}
-        onClose={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
         title={confirmModal.title}
       >
         <div className={styles.deleteConfirmText}>
@@ -454,7 +569,7 @@ export function ArchiveClient({
             <Button
               variant="ghost"
               size="md"
-              onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+              onClick={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
               disabled={isPending}
             >
               Cancel
@@ -465,7 +580,7 @@ export function ArchiveClient({
             size="md"
             onClick={() => {
               confirmModal.onConfirm()
-              setConfirmModal(prev => ({ ...prev, isOpen: false }))
+              setConfirmModal((prev) => ({ ...prev, isOpen: false }))
             }}
             disabled={isPending}
           >

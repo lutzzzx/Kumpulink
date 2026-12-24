@@ -1,37 +1,56 @@
 .backdrop {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.40);
-  backdrop-filter: blur(4px);
+  inset: 0;
+  background-color: var(--backdrop-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  padding: var(--space-3);
   opacity: 0;
-  animation: fadeIn 200ms ease-out forwards;
+  animation: fadeIn 180ms ease-out forwards;
+}
+
+@supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
+  .backdrop {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
 }
 
 .modal {
   background-color: var(--surface-raised);
   border: 1px solid var(--border-default);
-  border-top: 4px solid var(--color-primary);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
-  width: 90%;
-  max-width: 500px;
+  width: 100%;
+  max-width: 520px;
   max-height: 90vh;
   overflow-y: auto;
   opacity: 0;
-  transform: translateY(16px);
-  animation: slideUp var(--transition-md) forwards;
+  transform: translateY(14px) scale(0.98);
+  animation: modalEnter var(--transition-md) forwards;
+  position: relative;
 }
 
-/* Glass prop deprecated visually, maps back to standard opaque modal */
+.modal::before {
+  content: "";
+  display: block;
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+}
+
 .glass {
-  background-color: var(--surface-raised);
+  background-color: var(--surface-glass-fallback);
+}
+
+@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+  .glass {
+    background-color: var(--surface-glass-strong);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
 }
 
 .header {
@@ -46,26 +65,29 @@
   font-family: var(--font-headline);
   font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
 .closeButton {
-  background: transparent;
-  border: none;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-default);
   cursor: pointer;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-base);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .closeButton:hover {
   background-color: var(--color-primary-subtle);
+  border-color: var(--color-primary-border);
   color: var(--color-primary);
+  transform: rotate(90deg);
 }
 
 .content {
@@ -73,13 +95,23 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-@keyframes slideUp {
-  from { transform: translateY(16px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+@keyframes modalEnter {
+  from {
+    transform: translateY(14px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 .dragHandle {
@@ -89,24 +121,21 @@
 @media (max-width: 768px) {
   .backdrop {
     align-items: flex-end;
+    padding: 0;
   }
 
   .modal {
-    width: 100%;
     max-width: 100%;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    border-top: 4px solid var(--color-primary);
     max-height: 92vh;
-    margin: 0;
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.15);
-    animation: slideUpMobile 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: slideUpMobile 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   .dragHandle {
     display: block;
     width: 40px;
     height: 4px;
-    background-color: var(--border-default);
+    background-color: var(--border-strong);
     border-radius: var(--radius-pill);
     margin: var(--space-2) auto 0;
   }
@@ -121,7 +150,12 @@
 }
 
 @keyframes slideUpMobile {
-  from { transform: translateY(100%); opacity: 1; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
-

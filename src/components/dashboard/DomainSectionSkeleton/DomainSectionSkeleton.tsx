@@ -16,12 +16,13 @@ export function DomainSectionSkeleton({
   return (
     <div className={`${clientStyles.domainSection} ${styles.section}`}>
       <div className={clientStyles.domainHeader}>
-        <div className={clientStyles.domainFavicon}>
-          <Skeleton width="20px" height="20px" borderRadius="var(--radius-sm)" />
+        <div className={clientStyles.domainHeaderLeft}>
+          <div className={clientStyles.domainFaviconFrame}>
+            <Skeleton width="20px" height="20px" borderRadius="var(--radius-sm)" />
+          </div>
+          <Skeleton width="140px" height="20px" borderRadius="var(--radius-sm)" />
         </div>
-        <div className={clientStyles.domainTitle} style={{ width: '150px' }}>
-          <Skeleton height="24px" />
-        </div>
+        <Skeleton width="24px" height="20px" borderRadius="var(--radius-pill)" />
       </div>
       <div className={clientStyles.linksGrid}>
         {dummyCards.map((_, index) => (

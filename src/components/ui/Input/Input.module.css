@@ -8,41 +8,47 @@
 .label {
   font-family: var(--font-body);
   font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
 }
 
 .input {
-  height: 40px;
+  height: 42px;
   width: 100%;
   padding: 0 var(--space-3);
   font-family: var(--font-body);
   font-size: 14px;
   color: var(--text-primary);
   border-radius: var(--radius-md);
-  border: 1.5px solid var(--border-default);
+  border: 1.5px solid var(--border-input);
   background-color: var(--surface-input);
-  transition: all 150ms ease;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
   outline: none;
 }
 
+.input::placeholder {
+  color: var(--text-subtle);
+}
+
 .input:hover:not(:disabled) {
-  border-color: var(--text-muted);
+  border-color: var(--border-input-hover);
 }
 
 .input:focus:not(:disabled) {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
+  border-color: var(--color-secondary);
+  background-color: var(--surface-base);
+  box-shadow: var(--shadow-focus);
 }
 
 .input:disabled {
-  border-color: var(--border-default);
-  background-color: var(--surface-chip-default);
+  border-color: var(--border-input-disabled);
+  background-color: var(--surface-input-disabled);
   color: var(--text-muted);
   cursor: not-allowed;
 }
 
-/* Error State */
+/* Error State (DESIGN.md) */
 .errorInput {
   border-color: var(--color-error);
   background-color: var(--surface-error-bg);
@@ -50,12 +56,13 @@
 
 .errorInput:focus:not(:disabled) {
   border-color: var(--color-error);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.20);
+  box-shadow: var(--shadow-error);
 }
 
 .errorMessage {
   font-family: var(--font-body);
   font-size: 12px;
+  font-weight: 500;
   color: var(--color-error);
-  margin-top: 2px;
+  margin-top: var(--space-1);
 }

@@ -31,7 +31,7 @@ export function ThemeToggle(): React.JSX.Element {
   if (!mounted) {
     return (
       <div className={styles.toggleBtn} aria-hidden="true">
-        <div style={{ width: 20, height: 20 }} />
+        <div className={styles.placeholderIcon} />
       </div>
     )
   }

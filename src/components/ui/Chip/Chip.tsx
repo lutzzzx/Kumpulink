@@ -27,6 +27,7 @@ export function Chip({
     isFilter
       ? (selected ? styles.filterSelected : styles.filter)
       : `${styles.status} ${styles[`status-${statusType}`]}`,
+    isFilter && onClick ? styles.clickable : '',
     className
   ].filter(Boolean).join(' ')
 
@@ -74,7 +75,6 @@ export function Chip({
     <div
       className={chipClass}
       onClick={isFilter ? onClick : undefined}
-      style={isFilter && onClick ? { cursor: 'pointer' } : undefined}
       role={isFilter ? 'button' : undefined}
       tabIndex={isFilter && onClick ? 0 : undefined}
       onKeyDown={

@@ -5,7 +5,7 @@
 
 .searchIcon {
   position: absolute;
-  left: var(--space-4);
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
@@ -13,34 +13,51 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10;
-  transition: color var(--transition-base);
+  z-index: 2;
+  transition: color var(--transition-fast);
 }
 
 .searchInput {
-  height: 48px !important;
-  padding-left: 48px !important;
-  background-color: var(--surface-input) !important;
-  color: var(--text-primary) !important;
-  border: 1.5px solid var(--border-default) !important;
-  font-size: 15px !important;
-  border-radius: var(--radius-md) !important;
-  transition: all var(--transition-base) !important;
+  height: 42px;
+  padding-left: 42px;
+  padding-right: 36px;
+  background-color: var(--surface-raised);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-default);
+  font-size: 14px;
+  border-radius: var(--radius-md);
 }
 
 .searchInput:focus {
-  background-color: var(--surface-base) !important;
-  border-color: var(--color-primary) !important;
-  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.15) !important;
+  background-color: var(--surface-base);
+  border-color: var(--color-secondary);
+  box-shadow: var(--shadow-focus);
 }
 
 .searchWrapper:focus-within .searchIcon {
+  color: var(--color-secondary);
+}
+
+.clearBtn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.clearBtn:hover {
+  background-color: var(--color-primary-subtle);
   color: var(--color-primary);
 }
-
-@media (max-width: 768px) {
-  .searchInput {
-    font-size: 16px !important;
-  }
-}
-

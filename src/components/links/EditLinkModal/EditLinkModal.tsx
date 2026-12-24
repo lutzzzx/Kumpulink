@@ -32,13 +32,9 @@ export function EditLinkModal({ isOpen, onClose, link }: EditLinkModalProps): Re
       if (link) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setUrl(link.url)
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setTitle(link.title)
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setDescription(link.description || '')
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setSelectedTagIds(link.tags?.map((t) => t.id) || [])
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setError(null)
       }
       getUserTagsAction().then((res) => {

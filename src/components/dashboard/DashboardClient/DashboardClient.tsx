@@ -24,6 +24,9 @@ export interface DashboardClientProps {
   initialTags: TagItem[]
 }
 
+type HealthFilter = 'all' | 'online' | 'dead'
+type ViewMode = 'grid' | 'list'
+
 export function DashboardClient({
   initialLinks,
   initialDomains,
@@ -32,18 +35,25 @@ export function DashboardClient({
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null)
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
+  const [healthFilter, setHealthFilter] = useState<HealthFilter>('all')
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
   const [sortOption, setSortOption] = useState<SortOption>('createdAt-desc')
-  
-  // Modals state
+
+  // Modals & collapse state
   const [collapsedDomains, setCollapsedDomains] = useState<Record<string, boolean>>({})
   const [editingLink, setEditingLink] = useState<LinkItem | null>(null)
   const [deletingLinkId, setDeletingLinkId] = useState<string | null>(null)
   const [previewLink, setPreviewLink] = useState<LinkItem | null>(null)
-  const { filterSheetOpen, setFilterSheetOpen, tagManagerOpen, setTagManagerOpen } = useMobileUI()
+  const {
+    filterSheetOpen,
+    setFilterSheetOpen,
+    tagManagerOpen,
+    setTagManagerOpen,
+    setAddModalOpen,
+  } = useMobileUI()
   const [isPending, startTransition] = useTransition()
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  // Custom confirmation/alert modal state
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean
     title: string
@@ -63,6 +73,10 @@ export function DashboardClient({
   const [isBulkMode, setIsBulkMode] = useState(false)
   const [selectedLinkIds, setSelectedLinkIds] = useState<string[]>([])
 
+  // Workspace metrics (computed client-side from existing DB data)
+  const deadCount = initialLinks.filter((l) => l.isDead).length
+  const onlineCount = initialLinks.filter((l) => !l.isDead && l.lastChecked !== null).length
+
   // Calculate link counts per tag
   const tagCounts: Record<string, number> = {}
   initialLinks.forEach((link) => {
@@ -71,25 +85,31 @@ export function DashboardClient({
     })
   })
 
-  // Filter links on query, domain selection, and tag selection
+  // Filter links
   const filteredLinks = initialLinks.filter((link) => {
-    const matchesSearch =
-      link.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (link.description?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-      link.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      link.domain.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (link.tags?.some(tag => tag.name.toLowerCase().includes(searchQuery.toLowerCase())) || false)
+    const q = searchQuery.trim().toLowerCase()
+    const matchesSearch = !q ||
+      link.title.toLowerCase().includes(q) ||
+      (link.description?.toLowerCase() || '').includes(q) ||
+      link.url.toLowerCase().includes(q) ||
+      link.domain.name.toLowerCase().includes(q) ||
+      (link.tags?.some((tag) => tag.name.toLowerCase().includes(q)) || false)
 
     const matchesDomain = selectedDomain ? link.domain.name === selectedDomain : true
-
     const matchesTag = selectedTagId
       ? link.tags?.some((t) => t.id === selectedTagId) || false
       : true
+    const matchesHealth =
+      healthFilter === 'all'
+        ? true
+        : healthFilter === 'dead'
+          ? link.isDead
+          : !link.isDead && link.lastChecked !== null
 
-    return matchesSearch && matchesDomain && matchesTag
+    return matchesSearch && matchesDomain && matchesTag && matchesHealth
   })
 
-  // Sort filtered links based on sortOption
+  // Sort filtered links
   const sortedLinks = [...filteredLinks].sort((a, b) => {
     switch (sortOption) {
       case 'title-asc':
@@ -111,7 +131,7 @@ export function DashboardClient({
 
   // Group sorted links by domain
   const groupedLinks: Record<string, { domain: { name: string; displayName: string; faviconUrl: string | null }; links: LinkItem[] }> = {}
-  
+
   sortedLinks.forEach((link) => {
     const dName = link.domain.name
     if (!groupedLinks[dName]) {
@@ -119,22 +139,32 @@ export function DashboardClient({
         domain: {
           name: dName,
           displayName: link.domain.name.split('.')[0].charAt(0).toUpperCase() + link.domain.name.split('.')[0].slice(1),
-          faviconUrl: link.faviconUrl
+          faviconUrl: link.faviconUrl,
         },
-        links: []
+        links: [],
       }
     }
     groupedLinks[dName].links.push(link)
   })
 
-  // Find actual display names from domain records if possible
   Object.keys(groupedLinks).forEach((key) => {
-    const domainRecord = initialDomains.find(d => d.name === key)
+    const domainRecord = initialDomains.find((d) => d.name === key)
     if (domainRecord) {
       groupedLinks[key].domain.displayName = domainRecord.displayName
       groupedLinks[key].domain.faviconUrl = domainRecord.faviconUrl
     }
   })
+
+  const hasActiveFilters = Boolean(searchQuery.trim() || selectedDomain || selectedTagId || healthFilter !== 'all')
+  const activeTagObj = initialTags.find((t) => t.id === selectedTagId) || null
+  const activeDomainObj = initialDomains.find((d) => d.name === selectedDomain) || null
+
+  const clearAllFilters = () => {
+    setSearchQuery('')
+    setSelectedDomain(null)
+    setSelectedTagId(null)
+    setHealthFilter('all')
+  }
 
   const handleDeleteConfirm = () => {
     if (!deletingLinkId) return
@@ -154,16 +184,24 @@ export function DashboardClient({
     startTransition(async () => {
       const res = await archiveLinkAction(linkId)
       if (!res.success) {
-        alert(res.error || 'Failed to archive link.')
+        setConfirmModal({
+          isOpen: true,
+          title: 'Archive Error',
+          message: res.error || 'Failed to archive link.',
+          confirmText: 'OK',
+          confirmVariant: 'primary',
+          showCancel: false,
+          onConfirm: () => {},
+        })
       }
     })
   }
 
   const handleSelectLink = (id: string, checked: boolean) => {
     if (checked) {
-      setSelectedLinkIds(prev => [...prev, id])
+      setSelectedLinkIds((prev) => [...prev, id])
     } else {
-      setSelectedLinkIds(prev => prev.filter(item => item !== id))
+      setSelectedLinkIds((prev) => prev.filter((item) => item !== id))
     }
   }
 
@@ -176,7 +214,7 @@ export function DashboardClient({
     setConfirmModal({
       isOpen: true,
       title: 'Archive Bookmarks',
-      message: `Are you sure you want to archive ${selectedLinkIds.length} bookmarks?`,
+      message: `Are you sure you want to archive ${selectedLinkIds.length} selected bookmarks?`,
       confirmText: 'Archive',
       confirmVariant: 'primary',
       showCancel: true,
@@ -198,7 +236,7 @@ export function DashboardClient({
             })
           }
         })
-      }
+      },
     })
   }
 
@@ -229,7 +267,7 @@ export function DashboardClient({
             })
           }
         })
-      }
+      },
     })
   }
 
@@ -239,9 +277,9 @@ export function DashboardClient({
   }
 
   const toggleDomainCollapse = (domainKey: string) => {
-    setCollapsedDomains(prev => ({
+    setCollapsedDomains((prev) => ({
       ...prev,
-      [domainKey]: !prev[domainKey]
+      [domainKey]: !prev[domainKey],
     }))
   }
 
@@ -265,56 +303,219 @@ export function DashboardClient({
 
       {/* Main Content Area */}
       <main className={styles.mainContent}>
+        {/* Workspace Overview KPI Strip */}
+        <section className={styles.statsGrid} aria-label="Library overview">
+          <button
+            type="button"
+            className={`${styles.statCard} ${healthFilter === 'all' ? styles.statCardActive : ''}`}
+            onClick={() => setHealthFilter('all')}
+          >
+            <div className={styles.statTop}>
+              <span className={styles.statLabel}>Total Bookmarks</span>
+              <span className={`${styles.statIcon} ${styles.iconPrimary}`}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                </svg>
+              </span>
+            </div>
+            <div className={styles.statValue}>{initialLinks.length}</div>
+            <span className={styles.statSub}>{initialDomains.length} domains grouped</span>
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.statCard} ${healthFilter === 'online' ? styles.statCardActive : ''}`}
+            onClick={() => setHealthFilter(healthFilter === 'online' ? 'all' : 'online')}
+          >
+            <div className={styles.statTop}>
+              <span className={styles.statLabel}>Verified Online</span>
+              <span className={`${styles.statIcon} ${styles.iconSuccess}`}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </span>
+            </div>
+            <div className={styles.statValue}>{onlineCount}</div>
+            <span className={styles.statSub}>Healthy responses</span>
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.statCard} ${deadCount > 0 ? styles.statCardAlert : ''} ${healthFilter === 'dead' ? styles.statCardActiveError : ''}`}
+            onClick={() => setHealthFilter(healthFilter === 'dead' ? 'all' : 'dead')}
+          >
+            <div className={styles.statTop}>
+              <span className={styles.statLabel}>Dead Links</span>
+              <span className={`${styles.statIcon} ${styles.iconError}`}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </span>
+            </div>
+            <div className={styles.statValue}>{deadCount}</div>
+            <span className={styles.statSub}>{deadCount > 0 ? 'Click to inspect' : 'All links healthy'}</span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.statCard}
+            onClick={() => setTagManagerOpen(true)}
+          >
+            <div className={styles.statTop}>
+              <span className={styles.statLabel}>Custom Tags</span>
+              <span className={`${styles.statIcon} ${styles.iconSecondary}`}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                  <line x1="7" y1="7" x2="7.01" y2="7" />
+                </svg>
+              </span>
+            </div>
+            <div className={styles.statValue}>{initialTags.length}</div>
+            <span className={styles.statSub}>Manage labels →</span>
+          </button>
+        </section>
+
+        {/* Unified Control Toolbar */}
         <div className={styles.toolbar}>
           <div className={styles.searchContainer}>
             <SearchBar value={searchQuery} onChange={setSearchQuery} />
           </div>
-          <SortControl value={sortOption} onChange={setSortOption} />
-          <div className={styles.toolbarActions}>
-            <Button
-              variant={isBulkMode ? 'primary' : 'ghost'}
-              size="md"
-              onClick={toggleBulkMode}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: 6 }}>
-                <path d="M9 11l3 3L22 4"/>
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-              </svg>
-              {isBulkMode ? 'Cancel Selection' : 'Select Bookmarks'}
-            </Button>
-            <Button
-              variant="ghost"
-              size="md"
-              onClick={() => setTagManagerOpen(true)}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: 6 }}>
-                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-                <line x1="7" y1="7" x2="7.01" y2="7"/>
-              </svg>
-              Manage Tags
-            </Button>
+
+          <div className={styles.toolbarControls}>
+            <SortControl value={sortOption} onChange={setSortOption} />
+
+            {/* View Mode Toggle */}
+            <div className={styles.viewToggle} role="group" aria-label="Layout view">
+              <button
+                type="button"
+                className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Grid view"
+                aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('list')}
+                title="Compact list view"
+                aria-label="Compact list view"
+                aria-pressed={viewMode === 'list'}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <line x1="3" y1="6" x2="3.01" y2="6" />
+                  <line x1="3" y1="12" x2="3.01" y2="12" />
+                  <line x1="3" y1="18" x2="3.01" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className={styles.toolbarActions}>
+              <Button
+                variant={isBulkMode ? 'primary' : 'ghost'}
+                size="md"
+                onClick={toggleBulkMode}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>{isBulkMode ? 'Done' : 'Select'}</span>
+              </Button>
+            </div>
           </div>
         </div>
 
+        {/* Active Filters Strip */}
+        {hasActiveFilters && (
+          <div className={styles.activeFiltersBar}>
+            <span className={styles.activeFiltersLabel}>
+              Showing {filteredLinks.length} of {initialLinks.length}
+            </span>
+            <div className={styles.activePills}>
+              {activeDomainObj && (
+                <button type="button" className={styles.filterPill} onClick={() => setSelectedDomain(null)}>
+                  <span>Domain: {activeDomainObj.displayName}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {activeTagObj && (
+                <button type="button" className={styles.filterPill} onClick={() => setSelectedTagId(null)}>
+                  <span>Tag: {activeTagObj.name}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {healthFilter !== 'all' && (
+                <button type="button" className={styles.filterPill} onClick={() => setHealthFilter('all')}>
+                  <span>Status: {healthFilter === 'dead' ? 'Dead Links' : 'Online'}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {searchQuery.trim() && (
+                <button type="button" className={styles.filterPill} onClick={() => setSearchQuery('')}>
+                  <span>Search: &ldquo;{searchQuery.trim()}&rdquo;</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              <button type="button" className={styles.clearAllBtn} onClick={clearAllFilters}>
+                Clear all
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Domain Groups or Empty State */}
         {filteredLinks.length === 0 ? (
           <div className={styles.emptyState}>
-            <h2 className={styles.emptyTitle}>No Links Found</h2>
-            <p>
-              {searchQuery
-                ? 'Try adjusting your search keywords or tags.'
-                : 'Get started by clicking "Add Link" at the top right!'}
+            <div className={styles.emptyIcon}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <h2 className={styles.emptyTitle}>
+              {hasActiveFilters ? 'No matching bookmarks' : 'Your workspace is ready'}
+            </h2>
+            <p className={styles.emptyDesc}>
+              {hasActiveFilters
+                ? 'Try clearing a filter or adjusting your search query.'
+                : 'Paste your first URL and Kumpulink will scrape its title, favicon, and group it by domain automatically.'}
             </p>
+            <div className={styles.emptyAction}>
+              {hasActiveFilters ? (
+                <Button variant="ghost" size="md" onClick={clearAllFilters}>
+                  Reset All Filters
+                </Button>
+              ) : (
+                <Button variant="primary" size="md" onClick={() => setAddModalOpen(true)}>
+                  + Add Your First Link
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
           Object.keys(groupedLinks).map((domainKey) => {
             const group = groupedLinks[domainKey]
+            const isCollapsed = Boolean(collapsedDomains[domainKey])
             return (
               <section key={domainKey} className={styles.domainSection}>
-                <div 
+                <div
                   className={styles.domainHeader}
                   onClick={() => toggleDomainCollapse(domainKey)}
                   role="button"
                   tabIndex={0}
+                  aria-expanded={!isCollapsed}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
@@ -323,57 +524,59 @@ export function DashboardClient({
                   }}
                 >
                   <div className={styles.domainHeaderLeft}>
-                    {group.domain.faviconUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={group.domain.faviconUrl}
-                        alt=""
-                        className={styles.domainFavicon}
-                        onError={(e) => {
-                          ;(e.target as HTMLImageElement).src = `https://www.google.com/s2/favicons?domain=${domainKey}&sz=64`
-                        }}
-                      />
-                    ) : (
-                      <div className={`${styles.domainFavicon} ${styles.faviconPlaceholder}`}>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <circle cx="12" cy="12" r="10"/>
+                    <span className={styles.domainFaviconFrame}>
+                      {group.domain.faviconUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={group.domain.faviconUrl}
+                          alt=""
+                          className={styles.domainFavicon}
+                          onError={(e) => {
+                            ;(e.target as HTMLImageElement).src = `https://www.google.com/s2/favicons?domain=${domainKey}&sz=64`
+                          }}
+                        />
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="10" />
                         </svg>
-                      </div>
-                    )}
-                    <h2 className={styles.domainTitle}>
-                      {group.domain.displayName}{' '}
-                      <span className={styles.domainCount}>
-                        ({group.links.length})
-                      </span>
-                    </h2>
+                      )}
+                    </span>
+                    <div className={styles.domainHeadingGroup}>
+                      <h2 className={styles.domainTitle}>{group.domain.displayName}</h2>
+                      <span className={styles.domainHost}>{group.domain.name}</span>
+                    </div>
+                    <span className={styles.domainCountPill}>{group.links.length}</span>
                   </div>
-                  <svg 
-                    width="20" 
-                    height="20" 
-                    viewBox="0 0 24 24" 
-                    fill="none" 
-                    stroke="currentColor" 
-                    strokeWidth="2"
-                    className={`${styles.domainCollapseIcon} ${collapsedDomains[domainKey] ? styles.collapsed : ''}`}
+
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    className={`${styles.domainCollapseIcon} ${isCollapsed ? styles.collapsed : ''}`}
                   >
-                    <polyline points="6 9 12 15 18 9"></polyline>
+                    <polyline points="6 9 12 15 18 9" />
                   </svg>
                 </div>
-                {!collapsedDomains[domainKey] && (
-                  <div className={styles.linksGrid}>
-                  {group.links.map((link) => (
-                    <LinkCard
-                      key={link.id}
-                      link={link}
-                      onEdit={setEditingLink}
-                      onDelete={setDeletingLinkId}
-                      onArchive={handleArchiveLink}
-                      isSelectable={isBulkMode}
-                      isSelected={selectedLinkIds.includes(link.id)}
-                      onSelect={handleSelectLink}
-                      onPreview={setPreviewLink}
-                    />
-                  ))}
+
+                {!isCollapsed && (
+                  <div className={viewMode === 'list' ? styles.linksList : styles.linksGrid}>
+                    {group.links.map((link) => (
+                      <LinkCard
+                        key={link.id}
+                        link={link}
+                        viewMode={viewMode}
+                        onEdit={setEditingLink}
+                        onDelete={setDeletingLinkId}
+                        onArchive={handleArchiveLink}
+                        isSelectable={isBulkMode}
+                        isSelected={selectedLinkIds.includes(link.id)}
+                        onSelect={handleSelectLink}
+                        onPreview={setPreviewLink}
+                      />
+                    ))}
                   </div>
                 )}
               </section>
@@ -393,7 +596,7 @@ export function DashboardClient({
         />
       )}
 
-      {/* Modals */}
+      {/* Edit Link Modal */}
       {editingLink && (
         <EditLinkModal
           isOpen={editingLink !== null}
@@ -402,18 +605,15 @@ export function DashboardClient({
         />
       )}
 
+      {/* Delete Confirmation Modal */}
       <Modal
         isOpen={deletingLinkId !== null}
         onClose={() => setDeletingLinkId(null)}
-        title="Delete Link"
+        title="Delete Bookmark"
       >
         <div className={styles.deleteConfirmText}>
           Are you sure you want to delete this bookmark? This action cannot be undone.
-          {deleteError && (
-            <div className={styles.deleteError}>
-              {deleteError}
-            </div>
-          )}
+          {deleteError && <div className={styles.deleteError}>{deleteError}</div>}
         </div>
         <div className={styles.deleteActions}>
           <Button
@@ -481,10 +681,11 @@ export function DashboardClient({
           title={previewLink.title}
         />
       )}
-      {/* Generic Confirmation / Alert Modal */}
+
+      {/* Generic Confirmation Modal */}
       <Modal
         isOpen={confirmModal.isOpen}
-        onClose={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
         title={confirmModal.title}
       >
         <div className={styles.deleteConfirmText}>
@@ -495,7 +696,7 @@ export function DashboardClient({
             <Button
               variant="ghost"
               size="md"
-              onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+              onClick={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
               disabled={isPending}
             >
               Cancel
@@ -506,7 +707,7 @@ export function DashboardClient({
             size="md"
             onClick={() => {
               confirmModal.onConfirm()
-              setConfirmModal(prev => ({ ...prev, isOpen: false }))
+              setConfirmModal((prev) => ({ ...prev, isOpen: false }))
             }}
             disabled={isPending}
           >

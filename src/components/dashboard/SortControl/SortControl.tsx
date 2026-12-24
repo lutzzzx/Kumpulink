@@ -17,12 +17,12 @@ export interface SortControlProps {
 }
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: 'createdAt-desc', label: 'Tanggal Dibuat (Terbaru)' },
-  { value: 'createdAt-asc', label: 'Tanggal Dibuat (Terlama)' },
-  { value: 'title-asc', label: 'Nama (A – Z)' },
-  { value: 'title-desc', label: 'Nama (Z – A)' },
-  { value: 'updatedAt-desc', label: 'Tanggal Diubah (Terbaru)' },
-  { value: 'updatedAt-asc', label: 'Tanggal Diubah (Terlama)' },
+  { value: 'createdAt-desc', label: 'Newest Added' },
+  { value: 'createdAt-asc', label: 'Oldest Added' },
+  { value: 'title-asc', label: 'Title (A – Z)' },
+  { value: 'title-desc', label: 'Title (Z – A)' },
+  { value: 'updatedAt-desc', label: 'Recently Updated' },
+  { value: 'updatedAt-asc', label: 'Least Updated' },
 ]
 
 export function SortControl({ value, onChange }: SortControlProps): React.JSX.Element {
@@ -68,23 +68,23 @@ export function SortControl({ value, onChange }: SortControlProps): React.JSX.El
         onClick={() => setIsOpen(!isOpen)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-label="Urutkan daftar link"
+        aria-label="Sort bookmarks"
       >
         <span className={styles.sortIcon} aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M3 6h18M6 12h12M9 18h6" />
           </svg>
         </span>
         <span className={styles.selectedLabel}>{selectedOption.label}</span>
         <span className={`${styles.chevronIcon} ${isOpen ? styles.chevronRotated : ''}`} aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M6 9l6 6 6-6" />
           </svg>
         </span>
       </button>
 
       {isOpen && (
-        <ul className={styles.dropdownMenu} role="listbox" aria-label="Pilihan pengurutan">
+        <ul className={styles.dropdownMenu} role="listbox" aria-label="Sort options">
           {SORT_OPTIONS.map((option) => {
             const isSelected = option.value === value
             return (

@@ -1,21 +1,21 @@
 .toggleBtn {
-  background: transparent;
+  background-color: var(--surface-subtle);
   border: 1px solid var(--border-default);
   color: var(--text-secondary);
-  border-radius: var(--radius-md);
-  width: 40px;
-  height: 40px;
-  display: flex;
+  border-radius: var(--radius-pill);
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all var(--transition-base);
-  outline: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .toggleBtn:hover {
-  background-color: var(--color-primary-light);
-  border-color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+  border-color: var(--color-primary-border);
   color: var(--color-primary);
   transform: translateY(-1px);
 }
@@ -25,8 +25,13 @@
 }
 
 .icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+
+.placeholderIcon {
+  width: 18px;
+  height: 18px;
 }

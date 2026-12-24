@@ -3,6 +3,19 @@
   flex-direction: column;
   gap: var(--space-2);
   width: 100%;
+  background-color: var(--surface-raised);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-sm);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .title {
@@ -11,8 +24,14 @@
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: var(--space-2);
+  letter-spacing: 0.08em;
+}
+
+.headerMeta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .navList {
@@ -25,22 +44,41 @@
   gap: var(--space-2);
 }
 
+.chipLink {
+  text-decoration: none;
+}
+
 .count {
   font-family: var(--font-mono);
   font-size: 11px;
-  opacity: 0.7;
+  opacity: 0.75;
   margin-left: 2px;
+}
+
+.sectionDivider {
+  height: 1px;
+  background-color: var(--border-default);
+  margin: var(--space-2) var(--space-1);
+}
+
+.switchLink {
+  text-decoration: none;
+}
+
+.primaryLabel {
+  font-weight: 600;
+  color: var(--color-primary);
 }
 
 @media (min-width: 1025px) {
   .chipsList {
     display: none;
   }
-  
+
   .navList {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 2px;
     width: 100%;
   }
 
@@ -48,50 +86,58 @@
     display: flex;
     align-items: center;
     width: 100%;
-    height: 48px;
-    padding: 0 var(--space-3);
+    height: 42px;
+    padding: 0 var(--space-2);
     border-radius: var(--radius-md);
     background-color: transparent;
-    border: none;
-    border-left: 3px solid transparent;
+    border: 1px solid transparent;
     text-align: left;
     cursor: pointer;
-    transition: all var(--transition-base);
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
     color: var(--text-secondary);
   }
 
   .navItem:hover {
-    background-color: var(--color-primary-light);
+    background-color: var(--surface-list-hover);
     color: var(--text-primary);
   }
 
   .active {
-    background-color: var(--color-primary-subtle) !important;
-    border-left-color: var(--color-primary) !important;
-    color: var(--color-primary) !important;
+    background-color: var(--surface-list-active);
+    border-color: var(--color-primary-border);
+    color: var(--color-primary);
     font-weight: 600;
   }
 
+  .active:hover {
+    background-color: var(--surface-list-active);
+    color: var(--color-primary);
+  }
+
   .navIcon {
-    margin-right: 12px;
+    margin-right: 10px;
     color: currentColor;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
   }
 
   .faviconWrapper {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     border-radius: var(--radius-sm);
     background-color: var(--surface-favicon);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    margin-right: 12px;
+    border: 1px solid var(--border-default);
+    margin-right: 10px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    padding: 2px;
   }
 
   .navFavicon {
@@ -125,14 +171,14 @@
   .navBadge {
     font-family: var(--font-mono);
     font-size: 11px;
-    font-weight: 500;
-    background-color: var(--border-default);
-    color: var(--text-secondary);
-    padding: 2px 6px;
+    font-weight: 600;
+    background-color: var(--surface-subtle);
+    color: var(--text-muted);
+    padding: 2px 7px;
     border-radius: var(--radius-pill);
-    min-width: 20px;
+    min-width: 22px;
     text-align: center;
-    transition: background-color var(--transition-base);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
   }
 
   .active .navBadge {
@@ -141,46 +187,52 @@
   }
 }
 
+.forceVertical {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
 .forceVertical .navList {
-  display: flex !important;
+  display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   width: 100%;
 }
 
 .forceVertical .chipsList {
-  display: none !important;
+  display: none;
 }
 
-.forceVertical .title {
-  display: none;
+.forceVertical .headerRow {
+  padding: 0 var(--space-1);
 }
 
 .forceVertical .navItem {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 48px;
+  height: 44px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   background-color: transparent;
-  border: none;
-  border-left: 3px solid transparent;
+  border: 1px solid transparent;
   text-align: left;
   cursor: pointer;
-  transition: all var(--transition-base);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   color: var(--text-secondary);
 }
 
 .forceVertical .navItem:hover {
-  background-color: var(--color-primary-light);
+  background-color: var(--surface-list-hover);
   color: var(--text-primary);
 }
 
 .forceVertical .active {
-  background-color: var(--color-primary-subtle) !important;
-  border-left-color: var(--color-primary) !important;
-  color: var(--color-primary) !important;
+  background-color: var(--surface-list-active);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -193,17 +245,18 @@
 }
 
 .forceVertical .faviconWrapper {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: var(--radius-sm);
   background-color: var(--surface-favicon);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--border-default);
   margin-right: 12px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  padding: 2px;
 }
 
 .forceVertical .navFavicon {
@@ -237,18 +290,16 @@
 .forceVertical .navBadge {
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 500;
-  background-color: var(--border-default);
-  color: var(--text-secondary);
-  padding: 2px 6px;
+  font-weight: 600;
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+  padding: 2px 7px;
   border-radius: var(--radius-pill);
-  min-width: 20px;
+  min-width: 22px;
   text-align: center;
-  transition: background-color var(--transition-base);
 }
 
 .forceVertical .active .navBadge {
   background-color: var(--color-primary);
   color: var(--text-on-primary);
 }
-
