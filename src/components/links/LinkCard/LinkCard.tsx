@@ -90,7 +90,7 @@ export function LinkCard({
   const renderStatusChip = (): React.JSX.Element => {
     if (link.isDead) {
       return (
-        <Tooltip content={`Last checked: ${link.lastChecked ? new Date(link.lastChecked).toLocaleString() : 'Never'}. HTTP Status: ${link.httpStatus || 'Unreachable'}`}>
+        <Tooltip align="right" content={`Last checked: ${link.lastChecked ? new Date(link.lastChecked).toLocaleString() : 'Never'}. HTTP Status: ${link.httpStatus || 'Unreachable'}`}>
           <div>
             <DeadLinkBadge />
           </div>
@@ -99,7 +99,7 @@ export function LinkCard({
     }
     if (link.lastChecked) {
       return (
-        <Tooltip content={`Last checked: ${new Date(link.lastChecked).toLocaleString()}. HTTP Status: ${link.httpStatus || 200}`}>
+        <Tooltip align="right" content={`Last checked: ${new Date(link.lastChecked).toLocaleString()}. HTTP Status: ${link.httpStatus || 200}`}>
           <div>
             <Chip variant="status" statusType="complete">Online</Chip>
           </div>
@@ -107,7 +107,7 @@ export function LinkCard({
       )
     }
     return (
-      <Tooltip content="Not checked yet. Wait for scheduled check or click Check Health in header.">
+      <Tooltip align="right" content="Not checked yet. Wait for scheduled check or click Check Health in header.">
         <div>
           <Chip variant="status" statusType="in-review">Pending</Chip>
         </div>

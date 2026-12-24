@@ -4,6 +4,9 @@
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: var(--space-4);
   overflow: visible;
   transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base), background-color var(--transition-base);

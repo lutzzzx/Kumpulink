@@ -285,20 +285,27 @@ export function DashboardClient({
 
   return (
     <div className={styles.dashboardLayout}>
-      {/* Sidebar Filter */}
+      {/* Unified Workspace Sidebar */}
       <aside className={styles.sidebar}>
-        <DomainFilter
-          domains={initialDomains}
-          selectedDomain={selectedDomain}
-          onSelect={setSelectedDomain}
-          totalCount={initialLinks.length}
-        />
-        <TagFilter
-          tags={initialTags}
-          selectedTagId={selectedTagId}
-          onSelectTag={setSelectedTagId}
-          tagCounts={tagCounts}
-        />
+        <div className={styles.sidebarCard}>
+          <div className={styles.sidebarAccentBar} aria-hidden="true" />
+          <div className={styles.sidebarBody}>
+            <DomainFilter
+              domains={initialDomains}
+              selectedDomain={selectedDomain}
+              onSelect={setSelectedDomain}
+              totalCount={initialLinks.length}
+            />
+            <div className={styles.sidebarDivider} />
+            <TagFilter
+              tags={initialTags}
+              selectedTagId={selectedTagId}
+              onSelectTag={setSelectedTagId}
+              tagCounts={tagCounts}
+              onManageTags={() => setTagManagerOpen(true)}
+            />
+          </div>
+        </div>
       </aside>
 
       {/* Main Content Area */}

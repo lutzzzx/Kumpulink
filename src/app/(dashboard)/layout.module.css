@@ -1,5 +1,8 @@
 .layoutWrapper {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   background-color: var(--surface-background);
@@ -7,6 +10,9 @@
 
 .contentWrapper {
   flex-grow: 1;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--surface-landing-gradient);
 }
 

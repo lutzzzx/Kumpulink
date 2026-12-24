@@ -1,7 +1,8 @@
 .dashboardLayout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
+  width: 100%;
   max-width: 1440px;
   margin: 0 auto;
   padding: var(--space-5);
@@ -10,13 +11,48 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sidebarCard {
+  background-color: var(--surface-glass-fallback);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-glass);
+  overflow: hidden;
+}
+
+@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+  .sidebarCard {
+    background-color: var(--surface-sidebar);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+}
+
+.sidebarAccentBar {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+}
+
+.sidebarBody {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebarDivider {
+  height: 1px;
+  background-color: var(--border-default);
+  margin: var(--space-3) var(--space-1);
 }
 
 .mainContent {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  width: 100%;
   min-width: 0;
 }
 
@@ -234,8 +270,9 @@
 
 .linksGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: var(--space-4);
+  width: 100%;
 }
 
 .linksList {
@@ -305,7 +342,7 @@
 
 @media (min-width: 1025px) {
   .dashboardLayout {
-    grid-template-columns: 264px 1fr;
+    grid-template-columns: 276px minmax(0, 1fr);
     gap: var(--space-5);
   }
 
@@ -315,7 +352,7 @@
     align-self: flex-start;
     max-height: calc(100vh - 108px);
     overflow-y: auto;
-    padding-right: 2px;
+    scrollbar-width: thin;
   }
 }
 
@@ -343,13 +380,25 @@
 }
 
 @media (max-width: 640px) {
+  .dashboardLayout {
+    padding: 12px;
+  }
+
+  .toolbar {
+    padding: 12px;
+  }
+
+  .toolbarControls {
+    width: 100%;
+  }
+
   .domainHost,
   .viewToggle {
     display: none;
   }
 
   .linksGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 }

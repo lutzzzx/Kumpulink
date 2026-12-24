@@ -35,3 +35,15 @@
   width: 18px;
   height: 18px;
 }
+
+@media (max-width: 1024px) {
+  .toggleBtn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+}
