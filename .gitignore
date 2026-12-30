@@ -32,9 +32,21 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
+
+# firebase
+*firebase-adminsdk*.json
+*service-account*.json
+serviceAccountKey.json
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+functions/lib/
+functions/node_modules/
 
 # typescript
 *.tsbuildinfo

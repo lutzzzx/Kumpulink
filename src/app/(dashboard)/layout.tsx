@@ -1,6 +1,7 @@
 import React from 'react'
-import { auth } from '@/auth'
 import { redirect } from 'next/navigation'
+import { auth } from '@/auth'
+import { hasSessionCookie } from '@/lib/auth/session'
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader'
 import { BottomNav } from '@/components/mobile/BottomNav'
 import { MobileUIProvider } from '@/context/MobileUIContext'
@@ -11,11 +12,15 @@ interface DashboardLayoutProps {
 }
 
 export default async function DashboardLayout({
-  children
+  children,
 }: DashboardLayoutProps): Promise<React.JSX.Element> {
   const session = await auth()
 
   if (!session?.user) {
+    const cookieExists = await hasSessionCookie()
+    if (cookieExists) {
+      redirect('/api/auth/clear-session')
+    }
     redirect('/login')
   }
 

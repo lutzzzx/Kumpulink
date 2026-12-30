@@ -1,9 +1,16 @@
 'use server'
 
-import { auth } from '@/auth'
-import { db } from '@/lib/db'
-import { CreateTagSchema, UpdateTagSchema, AssignTagsSchema } from '@/schemas/tag.schema'
 import { revalidatePath } from 'next/cache'
+import { auth } from '@/auth'
+import { AssignTagsSchema, CreateTagSchema, UpdateTagSchema } from '@/schemas/tag.schema'
+import { toUserErrorMessage } from '@/lib/errors'
+import {
+  createTagService,
+  deleteTagService,
+  getUserTagsService,
+  updateTagService,
+} from '@/services/tag.service'
+import { assignTagsToLinkService } from '@/services/link.service'
 
 export type TagActionResponse<T = unknown> = {
   success: boolean
@@ -22,20 +29,17 @@ export async function getUserTagsAction(): Promise<TagActionResponse<TagActionIt
   if (!session?.user?.id) {
     return { success: false, error: 'Unauthenticated' }
   }
+
   try {
-    const tags = await db.tag.findMany({
-      where: { userId: session.user.id },
-      select: { id: true, name: true, color: true },
-      orderBy: { name: 'asc' },
-    })
+    const tags = await getUserTagsService(session.user.id)
     return { success: true, data: tags }
   } catch (error) {
     console.error('Get user tags error:', error)
-    return { success: false, error: 'Something went wrong.' }
+    return { success: false, error: toUserErrorMessage(error, 'Something went wrong.') }
   }
 }
 
-export async function createTagAction(input: unknown): Promise<TagActionResponse> {
+export async function createTagAction(input: unknown): Promise<TagActionResponse<TagActionItem>> {
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: 'Unauthenticated' }
@@ -43,43 +47,21 @@ export async function createTagAction(input: unknown): Promise<TagActionResponse
 
   const parsed = CreateTagSchema.safeParse(input)
   if (!parsed.success) {
-    const errorMsg = parsed.error.issues.map(e => e.message).join(', ')
-    return { success: false, error: errorMsg }
+    return { success: false, error: parsed.error.issues.map((e) => e.message).join(', ') }
   }
 
-  const { name, color } = parsed.data
-
   try {
-    const existing = await db.tag.findUnique({
-      where: {
-        userId_name: {
-          userId: session.user.id,
-          name,
-        },
-      },
-    })
-
-    if (existing) {
-      return { success: false, error: 'A tag with this name already exists.' }
-    }
-
-    const tag = await db.tag.create({
-      data: {
-        userId: session.user.id,
-        name,
-        color,
-      },
-    })
-
+    const tag = await createTagService(session.user.id, parsed.data)
     revalidatePath('/dashboard')
+    revalidatePath('/archive')
     return { success: true, data: tag }
   } catch (error) {
     console.error('Create tag error:', error)
-    return { success: false, error: 'Something went wrong. Please try again.' }
+    return { success: false, error: toUserErrorMessage(error) }
   }
 }
 
-export async function updateTagAction(input: unknown): Promise<TagActionResponse> {
+export async function updateTagAction(input: unknown): Promise<TagActionResponse<TagActionItem>> {
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: 'Unauthenticated' }
@@ -87,52 +69,17 @@ export async function updateTagAction(input: unknown): Promise<TagActionResponse
 
   const parsed = UpdateTagSchema.safeParse(input)
   if (!parsed.success) {
-    const errorMsg = parsed.error.issues.map(e => e.message).join(', ')
-    return { success: false, error: errorMsg }
+    return { success: false, error: parsed.error.issues.map((e) => e.message).join(', ') }
   }
 
-  const { id: tagId, name, color } = parsed.data
-
   try {
-    const tag = await db.tag.findUnique({
-      where: { id: tagId },
-      select: { userId: true },
-    })
-
-    if (!tag) {
-      return { success: false, error: 'Tag not found.' }
-    }
-
-    if (tag.userId !== session.user.id) {
-      return { success: false, error: 'Forbidden.' }
-    }
-
-    // Check name collision
-    const existing = await db.tag.findFirst({
-      where: {
-        userId: session.user.id,
-        name,
-        id: { not: tagId },
-      },
-    })
-
-    if (existing) {
-      return { success: false, error: 'Another tag with this name already exists.' }
-    }
-
-    const updated = await db.tag.update({
-      where: { id: tagId },
-      data: {
-        name,
-        color,
-      },
-    })
-
+    const updated = await updateTagService(session.user.id, parsed.data)
     revalidatePath('/dashboard')
+    revalidatePath('/archive')
     return { success: true, data: updated }
   } catch (error) {
     console.error('Update tag error:', error)
-    return { success: false, error: 'Something went wrong. Please try again.' }
+    return { success: false, error: toUserErrorMessage(error) }
   }
 }
 
@@ -142,29 +89,18 @@ export async function deleteTagAction(tagId: string): Promise<TagActionResponse>
     return { success: false, error: 'Unauthenticated' }
   }
 
+  if (!tagId || typeof tagId !== 'string') {
+    return { success: false, error: 'Invalid tag ID.' }
+  }
+
   try {
-    const tag = await db.tag.findUnique({
-      where: { id: tagId },
-      select: { userId: true },
-    })
-
-    if (!tag) {
-      return { success: false, error: 'Tag not found.' }
-    }
-
-    if (tag.userId !== session.user.id) {
-      return { success: false, error: 'Forbidden.' }
-    }
-
-    await db.tag.delete({
-      where: { id: tagId },
-    })
-
+    await deleteTagService(session.user.id, tagId)
     revalidatePath('/dashboard')
+    revalidatePath('/archive')
     return { success: true }
   } catch (error) {
     console.error('Delete tag error:', error)
-    return { success: false, error: 'Something went wrong. Please try again.' }
+    return { success: false, error: toUserErrorMessage(error) }
   }
 }
 
@@ -176,61 +112,16 @@ export async function assignTagsToLinkAction(input: unknown): Promise<TagActionR
 
   const parsed = AssignTagsSchema.safeParse(input)
   if (!parsed.success) {
-    const errorMsg = parsed.error.issues.map(e => e.message).join(', ')
-    return { success: false, error: errorMsg }
+    return { success: false, error: parsed.error.issues.map((e) => e.message).join(', ') }
   }
 
-  const { linkId, tagIds } = parsed.data
-
   try {
-    const link = await db.link.findUnique({
-      where: { id: linkId },
-      select: { userId: true },
-    })
-
-    if (!link) {
-      return { success: false, error: 'Link not found.' }
-    }
-
-    if (link.userId !== session.user.id) {
-      return { success: false, error: 'Forbidden.' }
-    }
-
-    // Verify all tags belong to user
-    const tags = await db.tag.findMany({
-      where: {
-        id: { in: tagIds },
-        userId: session.user.id,
-      },
-      select: { id: true },
-    })
-
-    if (tags.length !== tagIds.length) {
-      return { success: false, error: 'Invalid tags provided.' }
-    }
-
-    // Replace link's tags in a transaction
-    await db.$transaction(async (tx) => {
-      // Delete existing
-      await tx.linkTag.deleteMany({
-        where: { linkId },
-      })
-
-      // Create new
-      if (tagIds.length > 0) {
-        await tx.linkTag.createMany({
-          data: tagIds.map((tagId) => ({
-            linkId,
-            tagId,
-          })),
-        })
-      }
-    })
-
+    await assignTagsToLinkService(session.user.id, parsed.data.linkId, parsed.data.tagIds)
     revalidatePath('/dashboard')
+    revalidatePath('/archive')
     return { success: true }
   } catch (error) {
     console.error('Assign tags error:', error)
-    return { success: false, error: 'Something went wrong. Please try again.' }
+    return { success: false, error: toUserErrorMessage(error) }
   }
 }

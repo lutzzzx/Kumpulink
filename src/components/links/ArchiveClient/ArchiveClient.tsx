@@ -7,7 +7,7 @@ import { DomainFilter, type DomainFilterItem } from '@/components/dashboard/Doma
 import { LinkCard, type LinkItem } from '@/components/links/LinkCard'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
-import { deleteLinkAction, unarchiveLinkAction, bulkDeleteAction, bulkUnarchiveAction } from '@/actions/link.actions'
+import { deleteLinkAction, unarchiveLinkAction, bulkDeleteAction, bulkUnarchiveAction, loadMoreLinksAction } from '@/actions/link.actions'
 import { BulkActionBar } from '@/components/dashboard/BulkActionBar'
 import { useMobileUI } from '@/context/MobileUIContext'
 import { FilterSheet } from '@/components/mobile/FilterSheet'
@@ -23,6 +23,8 @@ export interface ArchiveClientProps {
   initialLinks: LinkItem[]
   initialDomains: DomainFilterItem[]
   initialTags?: TagItem[]
+  initialNextCursor?: string | null
+  initialTotalCount?: number
 }
 
 type ViewMode = 'grid' | 'list'
@@ -30,8 +32,24 @@ type ViewMode = 'grid' | 'list'
 export function ArchiveClient({
   initialLinks,
   initialDomains,
-  initialTags = []
+  initialTags = [],
+  initialNextCursor = null,
+  initialTotalCount,
 }: ArchiveClientProps): React.JSX.Element {
+  const [pagination, setPagination] = useState<{
+    base: LinkItem[]
+    extra: LinkItem[]
+    cursor: string | null
+  }>({
+    base: initialLinks,
+    extra: [],
+    cursor: initialNextCursor,
+  })
+  const isSameBase = pagination.base === initialLinks
+  const links = isSameBase ? [...initialLinks, ...pagination.extra] : initialLinks
+  const nextCursor = isSameBase ? pagination.cursor : initialNextCursor
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null)
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
@@ -66,14 +84,16 @@ export function ArchiveClient({
   const [isBulkMode, setIsBulkMode] = useState(false)
   const [selectedLinkIds, setSelectedLinkIds] = useState<string[]>([])
 
+  const totalCount = initialTotalCount ?? links.length
+
   const tagCounts: Record<string, number> = {}
-  initialLinks.forEach((link) => {
+  links.forEach((link) => {
     link.tags?.forEach((t) => {
       tagCounts[t.id] = (tagCounts[t.id] || 0) + 1
     })
   })
 
-  const filteredLinks = initialLinks.filter((link) => {
+  const filteredLinks = links.filter((link) => {
     const q = searchQuery.trim().toLowerCase()
     const matchesSearch = !q ||
       link.title.toLowerCase().includes(q) ||
@@ -259,6 +279,37 @@ export function ArchiveClient({
     }))
   }
 
+  const handleLoadMore = async () => {
+    if (!nextCursor || isLoadingMore) return
+    setIsLoadingMore(true)
+    setLoadMoreError(null)
+    try {
+      const res = await loadMoreLinksAction({
+        isArchived: true,
+        cursorId: nextCursor,
+      })
+      if (res.success && res.data) {
+        const nextItems = res.data.links
+        const nextCursorValue = res.data.nextCursor
+        setPagination((prev) => {
+          const prevExtra = prev.base === initialLinks ? prev.extra : []
+          const seen = new Set([...initialLinks, ...prevExtra].map((item) => item.id))
+          return {
+            base: initialLinks,
+            extra: [...prevExtra, ...nextItems.filter((item) => !seen.has(item.id))],
+            cursor: nextCursorValue,
+          }
+        })
+      } else {
+        setLoadMoreError(res.error || 'Failed to load more archived bookmarks.')
+      }
+    } catch {
+      setLoadMoreError('Failed to load more archived bookmarks.')
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
   return (
     <div className={styles.dashboardLayout}>
       {/* Unified Workspace Sidebar */}
@@ -270,7 +321,7 @@ export function ArchiveClient({
               domains={initialDomains}
               selectedDomain={selectedDomain}
               onSelect={setSelectedDomain}
-              totalCount={initialLinks.length}
+              totalCount={totalCount}
               isArchive={true}
             />
             <div className={styles.sidebarDivider} />
@@ -293,7 +344,7 @@ export function ArchiveClient({
             <span className={styles.archiveEyebrow}>Archive Vault</span>
             <h1 className={styles.archiveTitle}>Archived Bookmarks</h1>
             <p className={styles.archiveDesc}>
-              {initialLinks.length} archived {initialLinks.length === 1 ? 'link' : 'links'} across {initialDomains.length} {initialDomains.length === 1 ? 'domain' : 'domains'}. Restore anytime to bring them back to your main workspace.
+              {totalCount} archived {totalCount === 1 ? 'link' : 'links'} across {initialDomains.length} {initialDomains.length === 1 ? 'domain' : 'domains'}. Restore anytime to bring them back to your main workspace.
             </p>
           </div>
           <Link href="/dashboard" className={styles.backLinkWrapper}>
@@ -465,6 +516,20 @@ export function ArchiveClient({
             )
           })
         )}
+
+        {nextCursor && (
+          <div className={styles.loadMoreContainer}>
+            {loadMoreError && <p className={styles.loadMoreError}>{loadMoreError}</p>}
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+            >
+              {isLoadingMore ? 'Loading more...' : 'Load More Archived Bookmarks'}
+            </Button>
+          </div>
+        )}
       </main>
 
       {/* Bulk Action Bar */}
@@ -538,7 +603,7 @@ export function ArchiveClient({
             setSelectedDomain(dom)
             setFilterSheetOpen(false)
           }}
-          totalCount={initialLinks.length}
+          totalCount={totalCount}
           isArchive={true}
           forceVertical
         />

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
-import { checkAllLinks } from '@/lib/deadLinkChecker'
+import { checkUserLinks } from '@/services/deadLink.service'
 
 export async function POST(): Promise<NextResponse> {
   const session = await auth()
@@ -10,7 +10,7 @@ export async function POST(): Promise<NextResponse> {
   }
 
   try {
-    const result = await checkAllLinks()
+    const result = await checkUserLinks(session.user.id)
     return NextResponse.json({
       success: true,
       message: `Checked ${result.checked} links. Found ${result.dead} dead links.`,

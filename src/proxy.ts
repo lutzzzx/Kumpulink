@@ -1,23 +1,24 @@
-import NextAuth from 'next-auth'
-import authConfig from './auth.config'
+import { NextResponse, type NextRequest } from 'next/server'
+import { hasUnexpiredSessionShape, SESSION_COOKIE_NAME } from '@/lib/auth/cookies'
 
-const { auth } = NextAuth(authConfig)
-
-export default auth((req) => {
-  const isLoggedIn = !!req.auth
-  const { nextUrl } = req
+export function proxy(request: NextRequest): NextResponse {
+  const { nextUrl, cookies } = request
+  const sessionToken = cookies.get(SESSION_COOKIE_NAME)?.value
+  const isLoggedIn = hasUnexpiredSessionShape(sessionToken)
 
   const isAuthPage = nextUrl.pathname === '/login' || nextUrl.pathname === '/register'
   const isPublicPage = nextUrl.pathname === '/' || isAuthPage
 
   if (!isLoggedIn && !isPublicPage) {
-    return Response.redirect(new URL('/login', nextUrl))
+    return NextResponse.redirect(new URL('/login', nextUrl))
   }
 
   if (isLoggedIn && isAuthPage) {
-    return Response.redirect(new URL('/dashboard', nextUrl))
+    return NextResponse.redirect(new URL('/dashboard', nextUrl))
   }
-})
+
+  return NextResponse.next()
+}
 
 export const config = {
   matcher: [

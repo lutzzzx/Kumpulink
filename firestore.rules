@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// Kumpulink uses a zero-trust backend-only database architecture.
+// 100% of Firestore reads and writes are executed server-side via the
+// Firebase Admin SDK (authenticated Vercel Server Actions / RSC and
+// Firebase Cloud Functions v2), which bypasses client Security Rules.
+// All direct client-side access is denied by default.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

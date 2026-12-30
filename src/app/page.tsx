@@ -114,7 +114,7 @@ export default async function LandingPage(): Promise<React.JSX.Element> {
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  <span>Isolated PostgreSQL data</span>
+                  <span>Isolated Firebase cloud data</span>
                 </div>
               </div>
             </div>
@@ -160,7 +160,7 @@ export default async function LandingPage(): Promise<React.JSX.Element> {
 
                       <div className={styles.previewCard}>
                         <div className={styles.previewCardTop}>
-                          <span className={styles.previewCardTitle}>Prisma Schema Best Practices &amp; Pooling</span>
+                          <span className={styles.previewCardTitle}>Firestore Query Optimization &amp; Indexes</span>
                           <span className={`${styles.previewStatus} ${styles.statusOnline}`}>Online</span>
                         </div>
                         <div className={styles.previewCardMeta}>
@@ -304,7 +304,7 @@ export default async function LandingPage(): Promise<React.JSX.Element> {
                     <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
                   </svg>
                 </div>
-                <span className={styles.bentoBadgeTertiary}>Cron Automated</span>
+                <span className={styles.bentoBadgeTertiary}>Scheduled Cloud Job</span>
               </div>
               <h3 className={styles.bentoTitleOnPrimary}>Dead Link Radar</h3>
               <p className={styles.bentoDescOnPrimary}>
@@ -363,7 +363,7 @@ export default async function LandingPage(): Promise<React.JSX.Element> {
               </div>
               <h3 className={styles.bentoTitle}>Private &amp; Self-Hosted First</h3>
               <p className={styles.bentoDesc}>
-                Every query is strictly scoped to your account with JWT sessions, bcrypt password hashing, and your own PostgreSQL database.
+                Every query is strictly scoped to your account with Firebase Authentication, HTTP-only session cookies, and isolated Firestore collections.
               </p>
             </article>
 

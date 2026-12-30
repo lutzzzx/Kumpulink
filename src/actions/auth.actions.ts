@@ -1,10 +1,13 @@
 'use server'
 
-import { signIn, signOut } from '@/auth'
-import { db } from '@/lib/db'
+import { redirect } from 'next/navigation'
 import { LoginSchema, RegisterSchema } from '@/schemas/auth.schema'
-import bcryptjs from 'bcryptjs'
-import { AuthError } from 'next-auth'
+import {
+  loginUserService,
+  logoutUserService,
+  registerUserService,
+} from '@/services/auth.service'
+import { toUserErrorMessage } from '@/lib/errors'
 
 export type ActionResponse = {
   success: boolean
@@ -17,23 +20,15 @@ export async function loginUser(input: unknown): Promise<ActionResponse> {
     return { success: false, error: 'Invalid inputs.' }
   }
 
-  const { email, password } = parsed.data
-
   try {
-    await signIn('credentials', {
-      email,
-      password,
-      redirect: false,
-    })
+    await loginUserService(parsed.data)
     return { success: true }
   } catch (error) {
-    if (error instanceof AuthError) {
-      if (error.type === 'CredentialsSignin') {
-        return { success: false, error: 'Invalid email or password.' }
-      }
-      return { success: false, error: 'Authentication failed. Please try again.' }
+    console.error('Login error:', error)
+    return {
+      success: false,
+      error: toUserErrorMessage(error, 'Authentication failed. Please try again.'),
     }
-    return { success: false, error: 'Something went wrong. Please try again.' }
   }
 }
 
@@ -43,35 +38,19 @@ export async function registerUser(input: unknown): Promise<ActionResponse> {
     return { success: false, error: 'Invalid inputs.' }
   }
 
-  const { name, email, password } = parsed.data
-
   try {
-    const existingUser = await db.user.findUnique({
-      where: { email },
-      select: { id: true },
-    })
-
-    if (existingUser) {
-      return { success: false, error: 'An account with this email already exists.' }
-    }
-
-    const passwordHash = await bcryptjs.hash(password, 12)
-
-    await db.user.create({
-      data: {
-        name,
-        email,
-        passwordHash,
-      },
-    })
-
+    await registerUserService(parsed.data)
     return { success: true }
-  } catch (e) {
-    console.error('Registration error:', e)
-    return { success: false, error: 'Failed to register. Please try again.' }
+  } catch (error) {
+    console.error('Registration error:', error)
+    return {
+      success: false,
+      error: toUserErrorMessage(error, 'Failed to register. Please try again.'),
+    }
   }
 }
 
 export async function logoutUser(): Promise<void> {
-  await signOut({ redirectTo: '/login' })
+  await logoutUserService()
+  redirect('/login')
 }

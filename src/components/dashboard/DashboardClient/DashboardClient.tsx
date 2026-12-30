@@ -7,7 +7,7 @@ import { LinkCard, type LinkItem } from '@/components/links/LinkCard'
 import { EditLinkModal } from '@/components/links/EditLinkModal'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
-import { deleteLinkAction, archiveLinkAction, bulkDeleteAction, bulkArchiveAction } from '@/actions/link.actions'
+import { deleteLinkAction, archiveLinkAction, bulkDeleteAction, bulkArchiveAction, loadMoreLinksAction } from '@/actions/link.actions'
 import { BulkActionBar } from '../BulkActionBar'
 import { TagManager } from '@/components/tags/TagManager'
 import { type TagItem } from '@/components/tags/TagPicker'
@@ -22,6 +22,12 @@ export interface DashboardClientProps {
   initialLinks: LinkItem[]
   initialDomains: DomainFilterItem[]
   initialTags: TagItem[]
+  initialNextCursor?: string | null
+  initialStats?: {
+    totalCount: number
+    onlineCount: number
+    deadCount: number
+  }
 }
 
 type HealthFilter = 'all' | 'online' | 'dead'
@@ -31,7 +37,23 @@ export function DashboardClient({
   initialLinks,
   initialDomains,
   initialTags,
+  initialNextCursor = null,
+  initialStats,
 }: DashboardClientProps): React.JSX.Element {
+  const [pagination, setPagination] = useState<{
+    base: LinkItem[]
+    extra: LinkItem[]
+    cursor: string | null
+  }>({
+    base: initialLinks,
+    extra: [],
+    cursor: initialNextCursor,
+  })
+  const isSameBase = pagination.base === initialLinks
+  const links = isSameBase ? [...initialLinks, ...pagination.extra] : initialLinks
+  const nextCursor = isSameBase ? pagination.cursor : initialNextCursor
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null)
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
@@ -73,20 +95,23 @@ export function DashboardClient({
   const [isBulkMode, setIsBulkMode] = useState(false)
   const [selectedLinkIds, setSelectedLinkIds] = useState<string[]>([])
 
-  // Workspace metrics (computed client-side from existing DB data)
-  const deadCount = initialLinks.filter((l) => l.isDead).length
-  const onlineCount = initialLinks.filter((l) => !l.isDead && l.lastChecked !== null).length
+  // Workspace metrics (prefer server-side Firestore count() aggregation when provided)
+  const totalCount = initialStats?.totalCount ?? links.length
+  const deadCount = initialStats?.deadCount ?? links.filter((l) => l.isDead).length
+  const onlineCount =
+    initialStats?.onlineCount ??
+    links.filter((l) => !l.isDead && l.lastChecked !== null).length
 
-  // Calculate link counts per tag
+  // Calculate link counts per tag across loaded bookmarks
   const tagCounts: Record<string, number> = {}
-  initialLinks.forEach((link) => {
+  links.forEach((link) => {
     link.tags?.forEach((t) => {
       tagCounts[t.id] = (tagCounts[t.id] || 0) + 1
     })
   })
 
   // Filter links
-  const filteredLinks = initialLinks.filter((link) => {
+  const filteredLinks = links.filter((link) => {
     const q = searchQuery.trim().toLowerCase()
     const matchesSearch = !q ||
       link.title.toLowerCase().includes(q) ||
@@ -283,6 +308,37 @@ export function DashboardClient({
     }))
   }
 
+  const handleLoadMore = async () => {
+    if (!nextCursor || isLoadingMore) return
+    setIsLoadingMore(true)
+    setLoadMoreError(null)
+    try {
+      const res = await loadMoreLinksAction({
+        isArchived: false,
+        cursorId: nextCursor,
+      })
+      if (res.success && res.data) {
+        const nextItems = res.data.links
+        const nextCursorValue = res.data.nextCursor
+        setPagination((prev) => {
+          const prevExtra = prev.base === initialLinks ? prev.extra : []
+          const seen = new Set([...initialLinks, ...prevExtra].map((item) => item.id))
+          return {
+            base: initialLinks,
+            extra: [...prevExtra, ...nextItems.filter((item) => !seen.has(item.id))],
+            cursor: nextCursorValue,
+          }
+        })
+      } else {
+        setLoadMoreError(res.error || 'Failed to load more bookmarks.')
+      }
+    } catch {
+      setLoadMoreError('Failed to load more bookmarks.')
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
   return (
     <div className={styles.dashboardLayout}>
       {/* Unified Workspace Sidebar */}
@@ -294,7 +350,7 @@ export function DashboardClient({
               domains={initialDomains}
               selectedDomain={selectedDomain}
               onSelect={setSelectedDomain}
-              totalCount={initialLinks.length}
+              totalCount={totalCount}
             />
             <div className={styles.sidebarDivider} />
             <TagFilter
@@ -325,7 +381,7 @@ export function DashboardClient({
                 </svg>
               </span>
             </div>
-            <div className={styles.statValue}>{initialLinks.length}</div>
+            <div className={styles.statValue}>{totalCount}</div>
             <span className={styles.statSub}>{initialDomains.length} domains grouped</span>
           </button>
 
@@ -449,7 +505,7 @@ export function DashboardClient({
         {hasActiveFilters && (
           <div className={styles.activeFiltersBar}>
             <span className={styles.activeFiltersLabel}>
-              Showing {filteredLinks.length} of {initialLinks.length}
+              Showing {filteredLinks.length} of {links.length}
             </span>
             <div className={styles.activePills}>
               {activeDomainObj && (
@@ -590,6 +646,20 @@ export function DashboardClient({
             )
           })
         )}
+
+        {nextCursor && (
+          <div className={styles.loadMoreContainer}>
+            {loadMoreError && <p className={styles.loadMoreError}>{loadMoreError}</p>}
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+            >
+              {isLoadingMore ? 'Loading more...' : 'Load More Bookmarks'}
+            </Button>
+          </div>
+        )}
       </main>
 
       {/* Bulk Action Bar */}
@@ -664,7 +734,7 @@ export function DashboardClient({
             setSelectedDomain(dom)
             setFilterSheetOpen(false)
           }}
-          totalCount={initialLinks.length}
+          totalCount={totalCount}
           forceVertical
         />
         <TagFilter

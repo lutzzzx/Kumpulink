@@ -1,10 +1,11 @@
 import React from 'react'
-import { auth } from '@/auth'
-import { db } from '@/lib/db'
 import { redirect } from 'next/navigation'
+import { auth } from '@/auth'
+import { hasSessionCookie } from '@/lib/auth/session'
+import { getWorkspaceDataService } from '@/services/link.service'
 import { ArchiveClient } from '@/components/links/ArchiveClient'
-import { type LinkItem } from '@/components/links/LinkCard'
-import { type DomainFilterItem } from '@/components/dashboard/DomainFilter'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'Archive - Kumpulink',
@@ -15,105 +16,22 @@ export default async function ArchivePage(): Promise<React.JSX.Element> {
   const session = await auth()
 
   if (!session?.user?.id) {
+    const cookieExists = await hasSessionCookie()
+    if (cookieExists) {
+      redirect('/api/auth/clear-session')
+    }
     redirect('/login')
   }
 
-  const linksRaw = await db.link.findMany({
-    where: {
-      userId: session.user.id,
-      isArchived: true,
-    },
-    select: {
-      id: true,
-      url: true,
-      title: true,
-      description: true,
-      faviconUrl: true,
-      isDead: true,
-      isArchived: true,
-      lastChecked: true,
-      httpStatus: true,
-      createdAt: true,
-      updatedAt: true,
-      domain: {
-        select: {
-          name: true,
-        },
-      },
-      tags: {
-        select: {
-          tag: {
-            select: {
-              id: true,
-              name: true,
-              color: true,
-            },
-          },
-        },
-      },
-    },
-    orderBy: { updatedAt: 'desc' },
-  })
-
-  const domainsRaw = await db.domain.findMany({
-    where: { userId: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      displayName: true,
-      faviconUrl: true,
-      links: {
-        where: { isArchived: true },
-        select: { id: true },
-      },
-    },
-    orderBy: { name: 'asc' },
-  })
-
-  const tags = await db.tag.findMany({
-    where: { userId: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      color: true,
-    },
-    orderBy: { name: 'asc' },
-  })
-
-  // Format links
-  const links: LinkItem[] = linksRaw.map(link => ({
-    id: link.id,
-    url: link.url,
-    title: link.title,
-    description: link.description,
-    faviconUrl: link.faviconUrl,
-    isDead: link.isDead,
-    isArchived: link.isArchived,
-    lastChecked: link.lastChecked ? link.lastChecked.toISOString() : null,
-    httpStatus: link.httpStatus,
-    createdAt: link.createdAt.toISOString(),
-    updatedAt: link.updatedAt.toISOString(),
-    domain: {
-      name: link.domain.name,
-    },
-    tags: link.tags.map(t => t.tag),
-  }))
-
-  const domains: DomainFilterItem[] = domainsRaw.map(d => ({
-    id: d.id,
-    name: d.name,
-    displayName: d.displayName,
-    faviconUrl: d.faviconUrl,
-    _count: {
-      links: d.links.length,
-    },
-  })).filter(d => d._count.links > 0)
+  const workspace = await getWorkspaceDataService(session.user.id, true)
 
   return (
     <ArchiveClient
-      initialLinks={links}
-      initialDomains={domains}
-      initialTags={tags}
+      initialLinks={workspace.links}
+      initialDomains={workspace.domains}
+      initialTags={workspace.tags}
+      initialNextCursor={workspace.nextCursor}
+      initialTotalCount={workspace.stats.totalCount}
     />
   )
 }
